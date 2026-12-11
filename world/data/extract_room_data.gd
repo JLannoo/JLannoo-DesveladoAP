@@ -143,7 +143,7 @@ func extract_level(level_name: String, scene: Node) -> Dictionary:
         if room.get_scene_file_path() in IGNORED_ROOM_SCRIPTS:
             continue
 
-        var data = extract_room(room, i, index_to_name)
+        var data = extract_room(room, i, index_to_name, level_name in BOSS_LEVELS)
 
         # Some rooms are duplicate in the array
         if rooms.any(func (room): return room.name == data.name):
@@ -178,14 +178,15 @@ func extract_level(level_name: String, scene: Node) -> Dictionary:
     }
 
 
-func extract_room(room: Node, index: int, index_to_name: Dictionary) -> Dictionary:
+func extract_room(room: Node, index: int, index_to_name: Dictionary, is_boss_level: bool) -> Dictionary:
     var mechanics = []
     var locations = []
     var exits = []
     var unknown_scripts = []
 
     # We count clearing a room as a location
-    if not room.IsBonus:
+    # Boss levels never emit room_cleared, so they can't have one
+    if not room.IsBonus and not is_boss_level:
         if room.door != null and not room.door.end_level:
             locations.append({"name": "clear", "type": "room_clear"})
 

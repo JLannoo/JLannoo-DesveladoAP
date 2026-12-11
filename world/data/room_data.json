@@ -4855,10 +4855,6 @@
           "is_zone_end": false,
           "locations": [
             {
-              "name": "clear",
-              "type": "room_clear"
-            },
-            {
               "name": "map_part",
               "type": "map_part"
             }
@@ -4897,10 +4893,6 @@
           "is_branch": false,
           "is_zone_end": false,
           "locations": [
-            {
-              "name": "clear",
-              "type": "room_clear"
-            },
             {
               "name": "map_part",
               "type": "map_part"
