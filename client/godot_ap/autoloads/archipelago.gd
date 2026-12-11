@@ -704,6 +704,9 @@ func _receive_item(index: int, item: NetworkItem) -> bool:
 
 #region LOCATIONS
 func _remove_loc(loc_id: int) -> void:
+	# Negative ids are server pseudo-locations (-1 server/cheat, -2 starting inventory),
+	# not slot locations. Tracking them makes `force_scout_all` send an invalid id.
+	if loc_id < 0: return
 	if conn and not conn.slot_locations.get(loc_id, false):
 		conn.slot_locations[loc_id] = true
 		remove_location.emit(loc_id)
