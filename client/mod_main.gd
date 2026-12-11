@@ -195,9 +195,9 @@ func _on_ap_connected(_conn: ConnectionInfo, json: Dictionary):
 	AP.instance.conn.obtained_item.connect(_on_item_receive)
 	AP.instance.conn.force_scout_all()
 	
-	var deathlink = bool(json.slot_data.deathlink)
+	var deathlink = json.slot_data.get("deathlink")
 	
-	if bool(json.slot_data.deathlink):
+	if deathlink:
 		AP.instance.set_deathlink(deathlink)
 		deathlink_amnesty = json.slot_data.deathlink_amnesty
 
