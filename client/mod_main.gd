@@ -70,6 +70,8 @@ func install_script_extensions() -> void:
 	ModLoaderMod.install_script_extension(extensions_dir_path.path_join("/Levels/Components/bonus_collectable.gd"))
 	ModLoaderMod.install_script_extension(extensions_dir_path.path_join("/Levels/Components/collectable_notification.gd"))
 
+	ModLoaderMod.install_script_extension(extensions_dir_path.path_join("/Engine/game_manager.gd"))
+
 	ModLoaderMod.install_script_extension(extensions_dir_path.path_join("/Engine/level_manager.gd"))
 	ModLoaderMod.install_script_extension(extensions_dir_path.path_join("/Engine/stage_manager.gd"))
 	
@@ -140,8 +142,6 @@ func _on_room_cleared(s: Room) -> void:
 
 		# Room index does not exist in-game. Work around with location name.
 		var location_name = "%s - %s - Room Cleared" % [LEVEL_DISPLAY_NAME[current_stage.name.to_upper()], s.name]
-		if current_stage.name.to_upper().contains("RUN"):
-			location_name = "%s - Room Cleared" % [LEVEL_DISPLAY_NAME[current_stage.name.to_upper()]]
 
 		AP.instance.collect_location(data.get_loc_id(location_name))
 
@@ -182,6 +182,9 @@ func _on_close_console():
 	Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
 
 func _on_ap_connected(_conn: ConnectionInfo, json: Dictionary):
+	# The server resends every received item on connect, so recount from zero
+	GameManager.ap_bones_received = 0
+
 	AP.instance.conn.obtained_item.connect(_on_item_receive)
 	AP.instance.conn.force_scout_all()
 	
@@ -215,9 +218,8 @@ func _handle_item_received(item: NetworkItem):
 		return
 
 func _handle_bone_received(item: NetworkItem):
-	var count = GameManager.count_collectables()
-	GameManager.add_collectable(count+1)
-	nm.notify_ap_item(item, "%s / 15" % (count+1))
+	GameManager.ap_add_bone()
+	nm.notify_ap_item(item, "%s / %s" % [GameManager.count_collectables(), GameManager.TOTAL_COLLECTABLES])
 
 func _handle_map_received(item: NetworkItem):
 	var zone_display_name = item.get_name().split(" Map Part")[0]
