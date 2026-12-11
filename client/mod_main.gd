@@ -48,6 +48,7 @@ const MAP_PART_EXT = preload("res://mods-unpacked/JLannoo-DesveladoAP/extensions
 const PLAYER_EXT = preload("res://mods-unpacked/JLannoo-DesveladoAP/extensions/Player/player.gd")
 
 var first_map_found: bool = false
+var deathlink_enabled: bool
 var deathlink_amnesty: int
 var deathlink_counter: int = 0
 
@@ -108,6 +109,7 @@ func _ready() -> void:
 
 	AP.instance.on_attach_console.connect(_on_attach_console)
 	AP.instance.connected.connect(_on_ap_connected)
+	AP.instance.printjson.connect(_on_ap_printjson)
 
 func _on_node_added(node: Node) -> void:
 	# Hook into room adding for catching all room IDs
@@ -170,10 +172,10 @@ func _on_player_died():
 	if AP.instance.is_ap_connected() and AP.instance.is_deathlink():
 		deathlink_counter += 1
 
-	if deathlink_counter >= deathlink_amnesty:
-		AP.instance.conn.send_deathlink()
-		deathlink_counter = 0
-		nm.notify("You have sent a %s" % [nm.wrap_text_with_color("Death Link", Color("#e84d4d"))])
+		if deathlink_counter >= deathlink_amnesty:
+			AP.instance.conn.send_deathlink()
+			deathlink_counter = 0
+			nm.notify("You have sent a %s" % [nm.wrap_text_with_color("Death Link", Color("#e84d4d"))])
 		
 
 func _on_attach_console():
@@ -200,6 +202,7 @@ func _on_ap_connected(_conn: ConnectionInfo, json: Dictionary):
 	if deathlink:
 		AP.instance.set_deathlink(deathlink)
 		deathlink_amnesty = json.slot_data.deathlink_amnesty
+		deathlink_enabled = bool(json.slot_data.deathlink)
 
 func _on_item_receive(item: NetworkItem):
 	_handle_item_received(item)
