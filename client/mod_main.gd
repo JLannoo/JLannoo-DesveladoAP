@@ -203,6 +203,21 @@ func _on_ap_connected(_conn: ConnectionInfo, json: Dictionary):
 
 func _on_item_receive(item: NetworkItem):
 	_handle_item_received(item)
+
+# Items sent to other worlds only arrive as `ItemSend` PrintJSON messages.
+# Local items are skipped, `_on_item_receive` already notifies those.
+func _on_ap_printjson(json: Dictionary, _plaintext: String):
+	if json.get("type") != "ItemSend": return
+
+	var my_id = AP.instance.conn.player_id
+	var receiving = int(json["receiving"])
+	var item = NetworkItem.from(json["item"], true)
+
+	if not item or item.src_player_id != my_id or receiving == my_id: return
+
+	# `from` assumes we are the receiver, fix the destination
+	item.dest_player_id = receiving
+	nm.notify_ap_item_sent(item)
 	
 func _handle_item_received(item: NetworkItem):
 	# Mechanics are already handled by UnlockableComponent

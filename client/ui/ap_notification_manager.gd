@@ -53,6 +53,14 @@ func notify_ap_item(item: NetworkItem, counter = ''):
 			AP.instance.conn.get_player_name(item.src_player_id)
 		], counter)
 
+func notify_ap_item_sent(item: NetworkItem):
+	var color = Color.MAGENTA if item.is_prog() else Color.YELLOW
+
+	notify("Sent %s to %s" % [
+		wrap_text_with_color(item.get_name(), color),
+		AP.instance.conn.get_player_name(item.dest_player_id)
+	])
+
 func wrap_text_with_color(text: String, color: Color) -> String:
 	var hex_color = color.to_html()
 	return "[color=%s]%s[/color]" % [hex_color, text]
