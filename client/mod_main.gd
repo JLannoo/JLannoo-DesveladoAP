@@ -44,6 +44,7 @@ const AP_NOTIFICATION_MANAGER = preload("res://mods-unpacked/JLannoo-DesveladoAP
 var nm: AP_NOTIFICATION_MANAGER
 
 const BONUS_COLLECTABLE_EXT = preload("res://mods-unpacked/JLannoo-DesveladoAP/extensions/Levels/Components/bonus_collectable.gd")
+const MAP_PART_EXT = preload("res://mods-unpacked/JLannoo-DesveladoAP/extensions/Levels/Components/map_part.gd")
 const PLAYER_EXT = preload("res://mods-unpacked/JLannoo-DesveladoAP/extensions/Player/player.gd")
 
 var first_map_found: bool = false
@@ -69,6 +70,7 @@ func install_script_extensions() -> void:
 
 	ModLoaderMod.install_script_extension(extensions_dir_path.path_join("/Levels/Components/bonus_collectable.gd"))
 	ModLoaderMod.install_script_extension(extensions_dir_path.path_join("/Levels/Components/collectable_notification.gd"))
+	ModLoaderMod.install_script_extension(extensions_dir_path.path_join("/Levels/Components/map_part.gd"))
 
 	ModLoaderMod.install_script_extension(extensions_dir_path.path_join("/Engine/game_manager.gd"))
 
@@ -121,6 +123,11 @@ func _on_node_added(node: Node) -> void:
 			var id = node.id
 			node.set_script(BONUS_COLLECTABLE_EXT)
 			node.id = id
+
+	# map_part is preloaded by preload.tscn
+	# It has no exported vars, so the script can be swapped directly.
+	if node.scene_file_path.contains("map_part") and node.get_script() != MAP_PART_EXT:
+		node.set_script(MAP_PART_EXT)
 
 	# Player has `class_name Player`; install_script_extension breaks it on Godot 4.2
 	# ("hides a global script class").
