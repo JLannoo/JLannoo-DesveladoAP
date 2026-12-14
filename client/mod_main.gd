@@ -1,14 +1,8 @@
 extends Node
 const AP = preload("res://mods-unpacked/JLannoo-DesveladoAP/godot_ap/autoloads/archipelago.gd")
-const BlindTrap = preload("res://mods-unpacked/JLannoo-DesveladoAP/traps/BlindTrap.gd")
-const ConfusionTrap = preload("res://mods-unpacked/JLannoo-DesveladoAP/traps/ConfusionTrap.gd")
-const ConnectionInfo = preload("res://mods-unpacked/JLannoo-DesveladoAP/godot_ap/ap_files/connection_info.gd")
-const DeathTrap = preload("res://mods-unpacked/JLannoo-DesveladoAP/traps/DeathTrap.gd")
-const FlipTrap = preload("res://mods-unpacked/JLannoo-DesveladoAP/traps/FlipTrap.gd")
-const IceTrap = preload("res://mods-unpacked/JLannoo-DesveladoAP/traps/IceTrap.gd")
-const NetworkItem = preload("res://mods-unpacked/JLannoo-DesveladoAP/godot_ap/ap_files/network_item.gd")
-const RelightTrap = preload("res://mods-unpacked/JLannoo-DesveladoAP/traps/RelightTrap.gd")
 
+const ConnectionInfo = preload("res://mods-unpacked/JLannoo-DesveladoAP/godot_ap/ap_files/connection_info.gd")
+const NetworkItem = preload("res://mods-unpacked/JLannoo-DesveladoAP/godot_ap/ap_files/network_item.gd")
 
 const MOD_DIR := "JLannoo-DesveladoAP"
 const LOG_NAME := "JLannoo-DesveladoAP:Main"
@@ -17,8 +11,6 @@ var mod_dir_path: String = ""
 var extensions_dir_path: String = ""
 
 var player: Player
-
-var ap_console: Window
 
 const LEVEL_DISPLAY_NAME: Dictionary = {
 	"ZONE1_1": "Castle 1",
@@ -47,8 +39,6 @@ const BONUS_COLLECTABLE_EXT = preload("res://mods-unpacked/JLannoo-DesveladoAP/e
 const MAP_PART_EXT = preload("res://mods-unpacked/JLannoo-DesveladoAP/extensions/Levels/Components/map_part.gd")
 const PLAYER_EXT = preload("res://mods-unpacked/JLannoo-DesveladoAP/extensions/Player/player.gd")
 
-var first_map_found: bool = false
-var deathlink_enabled: bool
 var deathlink_amnesty: int
 var deathlink_counter: int = 0
 
@@ -91,10 +81,6 @@ func _ready() -> void:
 	
 	nm = AP_NOTIFICATION_MANAGER.new()
 	add_child(nm)
-	
-	Console.add_command("notification", _trigger_notification, 2)
-	Console.add_command("level_room", _move_to_level_room, 2)
-	Console.add_command("trap", _execute_trap, 1)
 
 	ModLoaderLog.info("Ready!", LOG_NAME)
 
@@ -107,9 +93,13 @@ func _ready() -> void:
 	else:
 		AP.instance.creds.update("archipelago.gg", "", "", "")
 
-	AP.instance.on_attach_console.connect(_on_attach_console)
 	AP.instance.connected.connect(_on_ap_connected)
 	AP.instance.printjson.connect(_on_ap_printjson)
+
+	preload("res://mods-unpacked/JLannoo-DesveladoAP/ap_console.gd").new(self, AP)
+
+	var item_handlers = preload("res://mods-unpacked/JLannoo-DesveladoAP/item_handlers.gd").new(self, AP)
+	preload("res://mods-unpacked/JLannoo-DesveladoAP/debug_console.gd").new(self, item_handlers)
 
 func _on_node_added(node: Node) -> void:
 	# Hook into room adding for catching all room IDs
@@ -154,20 +144,6 @@ func _on_room_cleared(s: Room) -> void:
 
 		AP.instance.collect_location(data.get_loc_id(location_name))
 
-func _trigger_notification(text: String, count: String) -> void:
-	nm.notify(text, count)
-
-func _move_to_level_room(level_id: String, room_id: String) -> void:
-	Console.print_line("Moving to level %s" % [level_id])
-	StageManager.go_to_stage(int(level_id))
-
-	await get_tree().create_timer(1).timeout
-
-	var level = get_node("/root/Level")
-	level.console_move_to(room_id)
-	Console.print_line("Moving to room %s" % [room_id])
-	
-
 func _on_player_died():
 	if AP.instance.is_ap_connected() and AP.instance.is_deathlink():
 		deathlink_counter += 1
@@ -176,25 +152,11 @@ func _on_player_died():
 			AP.instance.conn.send_deathlink()
 			deathlink_counter = 0
 			nm.notify("You have sent a %s" % [nm.wrap_text_with_color("Death Link", Color("#e84d4d"))])
-		
-
-func _on_attach_console():
-	ap_console = get_node("/root/Archipelago/Console")
-	
-	# Don't disable input to the console while game is paused.
-	ap_console.process_mode = Node.PROCESS_MODE_ALWAYS
-	ap_console.tree_exited.connect(_on_close_console)
-	
-	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-	
-func _on_close_console():
-	Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
 
 func _on_ap_connected(_conn: ConnectionInfo, json: Dictionary):
 	# The server resends every received item on connect, so recount from zero
 	GameManager.ap_bones_received = 0
 
-	AP.instance.conn.obtained_item.connect(_on_item_receive)
 	AP.instance.conn.force_scout_all()
 	
 	var deathlink = json.slot_data.get("deathlink")
@@ -202,10 +164,6 @@ func _on_ap_connected(_conn: ConnectionInfo, json: Dictionary):
 	if deathlink:
 		AP.instance.set_deathlink(deathlink)
 		deathlink_amnesty = json.slot_data.deathlink_amnesty
-		deathlink_enabled = bool(json.slot_data.deathlink)
-
-func _on_item_receive(item: NetworkItem):
-	_handle_item_received(item)
 
 # Items sent to other worlds only arrive as `ItemSend` PrintJSON messages.
 # Local items are skipped, `_on_item_receive` already notifies those.
@@ -221,96 +179,7 @@ func _on_ap_printjson(json: Dictionary, _plaintext: String):
 	# `from` assumes we are the receiver, fix the destination
 	item.dest_player_id = receiving
 	nm.notify_ap_item_sent(item)
-	
-func _handle_item_received(item: NetworkItem):
-	# Mechanics are already handled by UnlockableComponent
-	var item_name = item.get_name()
-	
-	if item_name.contains("Bonnie Bone"):
-		_handle_bone_received(item)
-		return
-
-	elif item_name.contains("Map Part"):
-		_handle_map_received(item)
-		return
-
-	elif item_name.contains("Unlock"):
-		_handle_unlock_received(item)
-		return
-
-	elif item_name.contains("Trap"):
-		_handle_trap_received(item)
-		return
-
-func _handle_bone_received(item: NetworkItem):
-	GameManager.ap_add_bone()
-	nm.notify_ap_item(item, "%s / %s" % [GameManager.count_collectables(), GameManager.TOTAL_COLLECTABLES])
-
-func _handle_map_received(item: NetworkItem):
-	var zone_display_name = item.get_name().split(" Map Part")[0]
-	var zone_name = LEVEL_DISPLAY_NAME.find_key(zone_display_name)
-	
-	var zone_id = -1
-	var stages = StageManager.current_stages_data.stages
-	for i in stages.size():
-		if stages[i].name.to_upper() == zone_name:
-			zone_id = i
-			break
-
-	if zone_id == -1:
-		push_error("Received invalid map part")
-		return
-
-	StageManager.ap_add_map_part(zone_id)
-	
-	nm.notify_ap_item(item)
-	
-	if not first_map_found:
-		first_map_found = true
-		StageManager.get_saved_stage(0).won = true
-		MapMenu.toggle_map(true)
-
-# Functional side of mechanic unlocks are handled by UnlockableComponent
-# Notification is done here because items are not initialized until a level
-# with them in it loads
-func _handle_unlock_received(item: NetworkItem):
-	nm.notify_ap_item(item)
-
-func _handle_trap_received(item: NetworkItem):
-	var item_name = item.get_name().to_lower()
-	var trap_name = item_name.split(" ")[0]
-	if not trap_name:
-		print("Tried to receive %s (%d) trap" % [item_name, item.id])
-		return
-	
-	_execute_trap(trap_name)
-
-func _execute_trap(trap: String):
-	if trap == "death":
-		var t = DeathTrap.new()
-		add_child(t)
-		t.trigger_trap()
-	elif trap == "flip":
-		var t = FlipTrap.new()
-		add_child(t)
-		t.trigger_trap(5.0)
-	elif trap == "ice":
-		var t = IceTrap.new()
-		add_child(t)
-		t.trigger_trap(5.0)
-	elif trap == "relight":
-		var t = RelightTrap.new()
-		add_child(t)
-		t.trigger_trap()
-	elif trap == "blind":
-		var t = BlindTrap.new()
-		add_child(t)
-		t.trigger_trap(5.0)
-	elif trap == "confusion":
-		var t = ConfusionTrap.new()
-		add_child(t)
-		t.trigger_trap(30.0)
 
 func ap_send_goal():
 	AP.instance.set_client_status(AP.ClientStatus.CLIENT_GOAL)
-	nm.notify("Contratulations! You have reached your goal")
+	nm.notify("Congratulations! You have reached your goal")
