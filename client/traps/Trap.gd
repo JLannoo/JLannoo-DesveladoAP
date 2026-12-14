@@ -5,6 +5,7 @@ signal trap_done
 
 var is_active: bool = false
 var timer: Timer = Timer.new()
+var duration: float = 0.0
 
 @onready var nm: CanvasLayer = get_node("/root/ModLoader/JLannoo-DesveladoAP/NotificationManager")
 
@@ -14,7 +15,7 @@ func _ready():
 	timer.one_shot = true
 	timer.connect("timeout", _on_trap_done)
 
-func trigger_trap(duration: float = 0.0):
+func trigger_trap():
 	if is_active:
 		return
 
@@ -23,7 +24,7 @@ func trigger_trap(duration: float = 0.0):
 	if effect:
 		effect.call()
 
-	_notify(duration)
+	_notify()
 
 	timer.start(duration)
 
@@ -38,7 +39,7 @@ func _on_trap_done():
 	trap_done.emit()
 	queue_free()
 
-func _notify(duration: float):
+func _notify():
 	var text = "You have been %s-ed" % [nm.wrap_text_with_color(name, Color.MAGENTA)]
 
 	if duration:

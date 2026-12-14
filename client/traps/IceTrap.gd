@@ -4,6 +4,8 @@ extends "res://mods-unpacked/JLannoo-DesveladoAP/traps/Trap.gd"
 
 func _ready():
     name = "Ice Trap"
+    duration = 5.0
+    
     super()
 
 func effect():

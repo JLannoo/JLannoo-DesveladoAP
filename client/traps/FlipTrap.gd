@@ -6,6 +6,8 @@ var zoom: Vector2
 
 func _ready():
     name = "Flip Trap"
+    duration = 5.0
+    
     super()
 
 func effect():

@@ -14,6 +14,7 @@ func get_player_screen_position():
 
 func _ready():
 	name = "Blind Trap"
+	duration = 5.0
 
 	super()
 

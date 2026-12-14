@@ -15,6 +15,7 @@ var ACTION_EVENT_MAP = {}
 
 func _ready():
 	name = "Confusion Trap"
+	duration = 30.0
 	
 	for action in ACTIONS:
 		var events = InputMap.action_get_events(action)
