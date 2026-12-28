@@ -153,6 +153,11 @@ func _on_player_died():
 			deathlink_counter = 0
 			nm.notify("You have sent a %s" % [nm.wrap_text_with_color("Death Link", Color("#e84d4d"))])
 
+func _on_deathlink_received(source: String, _cause: String, _json: Dictionary):
+	player.die(true)
+	nm.notify("%s died. You have been deathlinked." % [nm.wrap_text_with_color(source, Color("#e84d4d"))])
+	pass
+
 func _on_ap_connected(_conn: ConnectionInfo, json: Dictionary):
 	# The server resends every received item on connect, so recount from zero
 	GameManager.ap_bones_received = 0
@@ -162,8 +167,10 @@ func _on_ap_connected(_conn: ConnectionInfo, json: Dictionary):
 	var deathlink = json.slot_data.get("deathlink")
 	
 	if deathlink:
-		AP.instance.set_deathlink(deathlink)
+		AP.instance.set_deathlink(true)
 		deathlink_amnesty = json.slot_data.deathlink_amnesty
+
+		AP.instance.conn.deathlink.connect(_on_deathlink_received)
 
 # Items sent to other worlds only arrive as `ItemSend` PrintJSON messages.
 # Local items are skipped, `_on_item_receive` already notifies those.
