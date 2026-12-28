@@ -814,12 +814,37 @@ func load_console(console_scene: Node, as_child := true) -> bool:
 		output_console_container.typing_bar.cmd_manager = cmd_manager
 		on_attach_console.emit())
 	return true
-## Opens a default Archipelago text console popup
+
+var _console_window: Window = null
+## Opens a default Archipelago text console popup.
+## Closing the popup only hides it, keeps previous session alive.
+
 func open_console() -> void:
+	if is_instance_valid(_console_window) and output_console:
+		_console_window.show()
+		_console_window.grab_focus()
+		output_console_container.typing_bar.grab_focus()
+		on_attach_console.emit()
+		return
+
 	if output_console: return
-	load_console(load("res://mods-unpacked/JLannoo-DesveladoAP/godot_ap/ui/ap_console_window.tscn").instantiate())
+
+	var window: Window = load("res://mods-unpacked/JLannoo-DesveladoAP/godot_ap/ui/ap_console_window.tscn").instantiate()
+	if not load_console(window): return
+
+	_console_window = window
+	window.close_requested.disconnect(window.queue_free)
+	window.close_requested.connect(window.hide)
+
 ## Closes the currently attached console
 func close_console() -> void:
+	if is_instance_valid(_console_window):
+		# The popup only hides on close_requested, free it for a real close
+		_console_window.queue_free()
+		_console_window = null
+		output_console = null
+		return
+		
 	if output_console:
 		output_console.close()
 		output_console = null
