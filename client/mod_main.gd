@@ -96,10 +96,10 @@ func _ready() -> void:
 	AP.instance.connected.connect(_on_ap_connected)
 	AP.instance.printjson.connect(_on_ap_printjson)
 
-	preload("res://mods-unpacked/JLannoo-DesveladoAP/ap_console.gd").new(self, AP)
+	load("res://mods-unpacked/JLannoo-DesveladoAP/ap_console.gd").new(self, AP)
 
-	var item_handlers = preload("res://mods-unpacked/JLannoo-DesveladoAP/item_handlers.gd").new(self, AP)
-	preload("res://mods-unpacked/JLannoo-DesveladoAP/debug_console.gd").new(self, item_handlers)
+	var item_handlers = load("res://mods-unpacked/JLannoo-DesveladoAP/item_handlers.gd").new(self, AP)
+	load("res://mods-unpacked/JLannoo-DesveladoAP/debug_console.gd").new(self, item_handlers)
 
 func _on_node_added(node: Node) -> void:
 	# Hook into room adding for catching all room IDs

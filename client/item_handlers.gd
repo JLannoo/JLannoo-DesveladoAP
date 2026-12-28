@@ -11,9 +11,11 @@ var first_map_found: bool = false
 func _init(mod, ap_client):
 	mod_main = mod
 	AP = ap_client
+	AP.instance.connected.connect(_on_ap_connected)
 
-func _ready():
-	AP.instance.conn.obtained_item.connect(_on_item_receive)
+func _on_ap_connected(conn, _json: Dictionary):
+	print("[ITEM HANDLER] Item handlers connected.")
+	conn.obtained_item.connect(_on_item_receive)
 
 func _on_item_receive(item: NetworkItem):
 	_handle_item_received(item)
